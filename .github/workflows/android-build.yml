@@ -1,0 +1,37 @@
+name: Build Hasan APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Unzip and build
+        run: |
+          if [ ! -f settings.gradle ]; then
+            f=$(ls *.caproj *.zip 2>/dev/null | head -n 1)
+            if [ -z "$f" ]; then echo "Project file not found"; exit 1; fi
+            unzip -o "$f" -d project
+            cd "$(dirname "$(find project -name settings.gradle | head -n 1)")"
+          fi
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Hasan.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Hasan-APK
+          path: Hasan.apk
